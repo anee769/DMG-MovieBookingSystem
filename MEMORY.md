@@ -1,0 +1,1 @@
+- [No co-author trailer](no-coauthor-trailer.md) — commits in this project use plain messages, no Co-Authored-By
