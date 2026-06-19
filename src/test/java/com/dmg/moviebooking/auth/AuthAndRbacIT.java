@@ -54,4 +54,13 @@ class AuthAndRbacIT extends AbstractIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void authenticatedCustomerOnAdminGetIsForbiddenNotUnauthorized() throws Exception {
+        // Regression guard: the container ERROR dispatch must not mask the 403 as a 401.
+        String token = registerCustomerAndGetToken("getadmin@test.com");
+        mvc.perform(get("/api/admin/pricing/tiers")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
+    }
 }

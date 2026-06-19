@@ -40,6 +40,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/auth/**",
+                                // The container ERROR dispatch re-enters the filter chain as an
+                                // anonymous request; permitting /error lets the original 4xx/5xx
+                                // body through instead of it being masked by a 401.
+                                "/error",
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**")
