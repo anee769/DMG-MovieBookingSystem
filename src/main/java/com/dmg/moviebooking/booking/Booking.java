@@ -65,6 +65,10 @@ public class Booking extends BaseEntity {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal totalAmount;
 
+    /** Guards against sending more than one reminder per booking. */
+    @Column(nullable = false)
+    private boolean reminderSent = false;
+
     public Booking(Long userId, Show show, BigDecimal subtotal) {
         this.userId = userId;
         this.show = show;
