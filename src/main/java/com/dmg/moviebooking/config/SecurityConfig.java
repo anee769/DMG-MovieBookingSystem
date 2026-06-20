@@ -39,6 +39,8 @@ public class SecurityConfig {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
+                                // Landing page redirects to the API docs.
+                                "/",
                                 "/auth/**",
                                 // The container ERROR dispatch re-enters the filter chain as an
                                 // anonymous request; permitting /error lets the original 4xx/5xx
