@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Movie Ticket Booking</title>
+<style>
+  :root {
+    --bg:#0f1220; --panel:#171a2b; --panel2:#1f2338; --line:#2c3150;
+    --text:#e7e9f3; --muted:#9aa0bf; --accent:#6c8cff; --accent2:#4ad6a0;
+    --warn:#f0a13c; --bad:#ef5a72; --good:#4ad6a0;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+    font:14px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; }
+  header { background:var(--panel); border-bottom:1px solid var(--line);
+    padding:10px 18px; display:flex; align-items:center; gap:14px; position:sticky; top:0; z-index:10; }
+  header h1 { font-size:16px; margin:0; }
+  header .who { margin-left:auto; color:var(--muted); }
+  a { color:var(--accent); }
+  main { max-width:1100px; margin:0 auto; padding:18px; }
+  .tabs { display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap; }
+  .tabs button { background:var(--panel); color:var(--muted); border:1px solid var(--line);
+    padding:8px 14px; border-radius:8px; cursor:pointer; }
+  .tabs button.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    padding:16px; margin-bottom:16px; }
+  .card h2 { margin:0 0 12px; font-size:15px; }
+  .card h3 { margin:16px 0 8px; font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; }
+  label { display:block; font-size:12px; color:var(--muted); margin:8px 0 3px; }
+  input, select, textarea, button { font:inherit; }
+  input, select, textarea { width:100%; background:var(--panel2); color:var(--text);
+    border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+  textarea { font-family:ui-monospace,Menlo,monospace; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; }
+  .row > div { flex:1; min-width:140px; }
+  .btn { background:var(--accent); color:#fff; border:none; border-radius:8px;
+    padding:9px 16px; cursor:pointer; }
+  .btn.sec { background:var(--panel2); color:var(--text); border:1px solid var(--line); }
+  .btn.bad { background:var(--bad); }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .muted { color:var(--muted); }
+  .hide { display:none !important; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); font-size:13px; }
+  th { color:var(--muted); font-weight:600; }
+  .pill { padding:2px 8px; border-radius:999px; font-size:12px; }
+  .pill.CONFIRMED,.pill.SUCCESS,.pill.AVAILABLE { background:rgba(74,214,160,.15); color:var(--good); }
+  .pill.CANCELLED,.pill.FAILED,.pill.BOOKED { background:rgba(239,90,114,.15); color:var(--bad); }
+  .pill.PENDING,.pill.HELD,.pill.REFUNDED { background:rgba(240,161,60,.15); color:var(--warn); }
+  .seatmap { display:flex; flex-direction:column; gap:6px; margin-top:10px; }
+  .seatrow { display:flex; gap:6px; align-items:center; }
+  .seatrow .rl { width:22px; color:var(--muted); font-size:12px; }
+  .seat { width:34px; height:34px; border-radius:6px; border:1px solid var(--line);
+    cursor:pointer; font-size:11px; color:#fff; display:flex; align-items:center; justify-content:center; }
+  .seat.AVAILABLE { background:#243a31; border-color:#2f6b52; }
+  .seat.HELD { background:#3a3122; border-color:#6b5630; cursor:not-allowed; }
+  .seat.BOOKED { background:#3a2230; border-color:#6b3045; cursor:not-allowed; }
+  .seat.sel { background:var(--accent); border-color:var(--accent); }
+  .legend { display:flex; gap:14px; margin-top:8px; font-size:12px; color:var(--muted); }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+  .toast { position:fixed; right:16px; bottom:16px; max-width:360px; padding:12px 14px;
+    border-radius:10px; border:1px solid var(--line); background:var(--panel2); z-index:50; }
+  .toast.err { border-color:var(--bad); }
+  .toast.ok { border-color:var(--good); }
+  pre { background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:10px;
+    overflow:auto; font-size:12px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:760px){ .grid2{ grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎬 Movie Ticket Booking</h1>
+  <span class="who" id="who"></span>
+  <button class="btn sec hide" id="logoutBtn" onclick="logout()">Logout</button>
+  <a class="who" href="/swagger-ui.html" target="_blank" style="margin-left:8px">API docs ↗</a>
+</header>
+<main>
+
+  <!-- AUTH -->
+  <div id="authView">
+    <div class="grid2">
+      <div class="card">
+        <h2>Login</h2>
+        <label>Email</label><input id="li_email" value="admin@dmg.com" />
+        <label>Password</label><input id="li_pw" type="password" value="admin123" />
+        <div style="margin-top:12px"><button class="btn" onclick="login()">Login</button></div>
+        <p class="muted" style="margin-top:10px">Seeded admin: <code>admin@dmg.com / admin123</code></p>
+      </div>
+      <div class="card">
+        <h2>Register (customer)</h2>
+        <label>Full name</label><input id="rg_name" value="Alice" />
+        <label>Email</label><input id="rg_email" value="alice@example.com" />
+        <label>Password</label><input id="rg_pw" type="password" value="password123" />
+        <div style="margin-top:12px"><button class="btn sec" onclick="register()">Register</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="appView" class="hide">
+    <div class="tabs">
+      <button data-tab="book" class="active" onclick="showTab('book')">Browse &amp; Book</button>
+      <button data-tab="mybookings" onclick="showTab('mybookings')">My Bookings</button>
+      <button data-tab="admin" id="adminTabBtn" onclick="showTab('admin')">Admin</button>
+    </div>
+
+    <!-- BOOK TAB -->
+    <section id="tab-book">
+      <div class="card">
+        <h2>1 · Pick a city &amp; show</h2>
+        <div class="row">
+          <div>
+            <label>City</label>
+            <select id="citySel" onchange="loadShows()"></select>
+          </div>
+          <div style="display:flex; align-items:flex-end">
+            <button class="btn sec" onclick="loadCities()">Refresh</button>
+          </div>
+        </div>
+        <div id="showList" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card hide" id="seatCard">
+        <h2>2 · Choose seats <span class="muted" id="seatShowTitle"></span></h2>
+        <div class="legend">
+          <span><i style="background:#243a31"></i>Available</span>
+          <span><i style="background:var(--accent)"></i>Selected</span>
+          <span><i style="background:#3a3122"></i>Held</span>
+          <span><i style="background:#3a2230"></i>Booked</span>
+        </div>
+        <div class="seatmap" id="seatmap"></div>
+        <div style="margin-top:12px">
+          <span class="muted" id="selSummary">No seats selected</span>
+          <button class="btn" id="holdBtn" disabled onclick="createHold()">Hold selected seats</button>
+        </div>
+      </div>
+
+      <div class="card hide" id="holdCard">
+        <h2>3 · Confirm &amp; pay</h2>
+        <p>Hold <b id="holdId"></b> · Subtotal <b id="holdSubtotal"></b> ·
+           Expires in <b id="holdTimer" style="color:var(--warn)"></b></p>
+        <div class="row">
+          <div><label>Discount code (optional)</label><input id="discInput" placeholder="WELCOME10" /></div>
+          <div><label>Payment method</label>
+            <select id="payInput"><option>CARD</option><option>UPI</option><option>FAIL_TEST</option></select>
+          </div>
+          <div style="display:flex; align-items:flex-end">
+            <button class="btn" onclick="confirmBooking()">Pay &amp; confirm</button>
+          </div>
+        </div>
+        <p class="muted">Tip: <code>FAIL_TEST</code> simulates a declined payment.</p>
+        <div id="confirmResult"></div>
+      </div>
+    </section>
+
+    <!-- MY BOOKINGS TAB -->
+    <section id="tab-mybookings" class="hide">
+      <div class="card">
+        <h2>My bookings <button class="btn sec" style="float:right" onclick="loadBookings()">Refresh</button></h2>
+        <div id="bookingsTable"></div>
+      </div>
+      <div class="card">
+        <h2>Notifications <button class="btn sec" style="float:right" onclick="loadNotifications()">Refresh</button></h2>
+        <div id="notifList"></div>
+      </div>
+    </section>
+
+    <!-- ADMIN TAB -->
+    <section id="tab-admin" class="hide">
+      <div class="grid2">
+        <div class="card">
+          <h2>City</h2>
+          <label>Name</label><input id="c_name" value="Bengaluru" />
+          <label>State</label><input id="c_state" value="Karnataka" />
+          <div style="margin-top:10px"><button class="btn" onclick="adminCreate('/api/admin/catalog/cities',{name:v('c_name'),state:v('c_state')},'a_cities')">Create city</button></div>
+          <div id="a_cities"></div>
+        </div>
+
+        <div class="card">
+          <h2>Theater</h2>
+          <label>Name</label><input id="t_name" value="PVR Forum" />
+          <label>Address</label><input id="t_addr" value="Koramangala" />
+          <label>City ID</label><input id="t_city" type="number" value="1" />
+          <div style="margin-top:10px"><button class="btn" onclick="adminCreate('/api/admin/catalog/theaters',{name:v('t_name'),address:v('t_addr'),cityId:n('t_city')},'a_th')">Create theater</button></div>
+          <div id="a_th"></div>
+        </div>
+
+        <div class="card">
+          <h2>Movie</h2>
+          <label>Title</label><input id="m_title" value="Inception" />
+          <div class="row">
+            <div><label>Duration (min)</label><input id="m_dur" type="number" value="148" /></div>
+            <div><label>Language</label><input id="m_lang" value="English" /></div>
+          </div>
+          <div class="row">
+            <div><label>Genre</label><input id="m_genre" value="Sci-Fi" /></div>
+            <div><label>Rating</label><input id="m_rating" value="UA" /></div>
+          </div>
+          <div style="margin-top:10px"><button class="btn" onclick="adminCreate('/api/admin/catalog/movies',{title:v('m_title'),durationMinutes:n('m_dur'),language:v('m_lang'),genre:v('m_genre'),rating:v('m_rating')},'a_mv')">Create movie</button></div>
+          <div id="a_mv"></div>
+        </div>
+
+        <div class="card">
+          <h2>Screen + seat layout</h2>
+          <label>Name</label><input id="s_name" value="Audi 1" />
+          <label>Theater ID</label><input id="s_th" type="number" value="1" />
+          <label>Rows (JSON)</label>
+          <textarea id="s_rows" rows="4">[
+ {"rowLabel":"A","seats":8,"category":"REGULAR"},
+ {"rowLabel":"B","seats":8,"category":"PREMIUM"},
+ {"rowLabel":"C","seats":6,"category":"VIP"}
+]</textarea>
+          <div style="margin-top:10px"><button class="btn" onclick="adminCreate('/api/admin/catalog/screens',{name:v('s_name'),theaterId:n('s_th'),rows:json('s_rows')},'a_sc')">Create screen</button></div>
+          <div id="a_sc"></div>
+        </div>
+
+        <div class="card">
+          <h2>Show</h2>
+          <div class="row">
+            <div><label>Movie ID</label><input id="sh_movie" type="number" value="1" /></div>
+            <div><label>Screen ID</label><input id="sh_screen" type="number" value="1" /></div>
+          </div>
+          <div class="row">
+            <div><label>Start time</label><input id="sh_start" type="datetime-local" /></div>
+            <div><label>Base price</label><input id="sh_price" type="number" value="200" /></div>
+          </div>
+          <label>Refund policy ID (optional)</label><input id="sh_rp" type="number" value="1" />
+          <div style="margin-top:10px"><button class="btn" onclick="createShow()">Create show</button></div>
+          <div id="a_show"></div>
+        </div>
+
+        <div class="card">
+          <h2>Pricing tier</h2>
+          <div class="row">
+            <div><label>Type</label><select id="p_type"><option>SEAT_CATEGORY</option><option>TEMPORAL</option></select></div>
+            <div><label>Name</label><input id="p_name" value="PREMIUM" /></div>
+            <div><label>Multiplier</label><input id="p_mult" type="number" step="0.1" value="1.5" /></div>
+          </div>
+          <div style="margin-top:10px">
+            <button class="btn" onclick="adminCreate('/api/admin/pricing/tiers',{type:v('p_type'),name:v('p_name'),multiplier:n('p_mult')},'a_pt','PUT')">Upsert tier</button>
+            <button class="btn sec" onclick="adminList('/api/admin/pricing/tiers','a_pt')">List tiers</button>
+          </div>
+          <div id="a_pt"></div>
+        </div>
+
+        <div class="card">
+          <h2>Discount code</h2>
+          <div class="row">
+            <div><label>Code</label><input id="d_code" value="WELCOME10" /></div>
+            <div><label>Type</label><select id="d_type"><option>PERCENTAGE</option><option>FLAT</option></select></div>
+          </div>
+          <div class="row">
+            <div><label>Value</label><input id="d_value" type="number" value="10" /></div>
+            <div><label>Max redemptions (blank = ∞)</label><input id="d_max" type="number" placeholder="" /></div>
+          </div>
+          <div style="margin-top:10px">
+            <button class="btn" onclick="createDiscount()">Create code</button>
+            <button class="btn sec" onclick="adminList('/api/admin/pricing/discounts','a_dc')">List codes</button>
+          </div>
+          <div id="a_dc"></div>
+        </div>
+
+        <div class="card">
+          <h2>Refund policy</h2>
+          <label>Name</label><input id="rp_name" value="STANDARD" />
+          <label>Rules (JSON)</label>
+          <textarea id="rp_rules" rows="4">[
+ {"minHoursBeforeShow":48,"refundPercentage":100},
+ {"minHoursBeforeShow":24,"refundPercentage":50},
+ {"minHoursBeforeShow":0,"refundPercentage":0}
+]</textarea>
+          <div style="margin-top:10px">
+            <button class="btn" onclick="adminCreate('/api/admin/refund-policies',{name:v('rp_name'),rules:json('rp_rules')},'a_rp')">Create policy</button>
+            <button class="btn sec" onclick="adminList('/api/admin/refund-policies','a_rp')">List policies</button>
+          </div>
+          <div id="a_rp"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+const state = { token:null, role:null, email:null, seats:[], selected:new Set(), showId:null, holdTimer:null };
+
+// ---- helpers ----
+const $ = id => document.getElementById(id);
+const v = id => $(id).value.trim();
+const n = id => $(id).value === '' ? null : Number($(id).value);
+const json = id => JSON.parse($(id).value);
+function toast(msg, kind='ok'){ const t=document.createElement('div'); t.className='toast '+kind;
+  t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 4000); }
+function pill(s){ return `<span class="pill ${s}">${s}</span>`; }
+
+async function api(path, {method='GET', body=null, auth=true}={}){
+  const headers={'Content-Type':'application/json'};
+  if(auth && state.token) headers['Authorization']='Bearer '+state.token;
+  const res = await fetch(path,{method,headers,body: body?JSON.stringify(body):null});
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : null;
+  if(!res.ok){ throw new Error((data && data.message) || (res.status+' '+res.statusText)); }
+  return data;
+}
+
+// ---- auth ----
+function saveAuth(d){ state.token=d.token; state.role=d.role; state.email=d.email;
+  localStorage.setItem('mbs', JSON.stringify({token:d.token,role:d.role,email:d.email})); renderAuth(); }
+function logout(){ state.token=null; localStorage.removeItem('mbs'); renderAuth(); }
+function renderAuth(){
+  const on = !!state.token;
+  $('authView').classList.toggle('hide', on);
+  $('appView').classList.toggle('hide', !on);
+  $('logoutBtn').classList.toggle('hide', !on);
+  $('who').textContent = on ? `${state.email} · ${state.role}` : '';
+  $('adminTabBtn').classList.toggle('hide', state.role!=='ADMIN');
+  if(on){ showTab('book'); loadCities(); }
+}
+async function login(){ try{ saveAuth(await api('/auth/login',{auth:false,method:'POST',
+  body:{email:v('li_email'),password:v('li_pw')}})); toast('Logged in'); }
+  catch(e){ toast(e.message,'err'); } }
+async function register(){ try{ saveAuth(await api('/auth/register',{auth:false,method:'POST',
+  body:{email:v('rg_email'),password:v('rg_pw'),fullName:v('rg_name')}})); toast('Registered'); }
+  catch(e){ toast(e.message,'err'); } }
+
+// ---- tabs ----
+function showTab(t){
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===t));
+  ['book','mybookings','admin'].forEach(x=>$('tab-'+x).classList.toggle('hide', x!==t));
+  if(t==='mybookings'){ loadBookings(); loadNotifications(); }
+}
+
+// ---- browse & book ----
+async function loadCities(){
+  try{ const cities = await api('/api/catalog/cities');
+    $('citySel').innerHTML = cities.map(c=>`<option value="${c.id}">${c.name}, ${c.state}</option>`).join('')
+      || '<option value="">(no cities — create one in Admin)</option>';
+    if(cities.length) loadShows();
+  }catch(e){ toast(e.message,'err'); }
+}
+async function loadShows(){
+  const cityId = v('citySel'); if(!cityId) return;
+  try{ const shows = await api('/api/shows?cityId='+cityId);
+    $('showList').innerHTML = shows.length ? `<table><tr><th>Show</th><th>Movie</th><th>Starts</th>
+      <th>Base</th><th>Seats</th><th></th></tr>` + shows.map(s=>`<tr>
+      <td>#${s.id}</td><td>${s.movieTitle}</td><td>${s.startTime.replace('T',' ')}</td>
+      <td>₹${s.basePrice}</td><td>${s.availableSeats}/${s.totalSeats}</td>
+      <td><button class="btn sec" onclick="openSeats(${s.id},'${s.movieTitle}')">Select seats</button></td>
+      </tr>`).join('') + `</table>` : '<p class="muted">No upcoming shows for this city.</p>';
+  }catch(e){ toast(e.message,'err'); }
+}
+async function openSeats(showId, title){
+  state.showId=showId; state.selected.clear();
+  try{ const map = await api(`/api/shows/${showId}/seats`);
+    state.seats = map.seats;
+    $('seatShowTitle').textContent = `· ${title} · ${map.startTime.replace('T',' ')}`;
+    const rows={};
+    map.seats.forEach(s=>{ (rows[s.rowLabel]=rows[s.rowLabel]||[]).push(s); });
+    $('seatmap').innerHTML = Object.keys(rows).sort().map(rl=>`<div class="seatrow"><span class="rl">${rl}</span>`+
+      rows[rl].sort((a,b)=>a.seatNumber-b.seatNumber).map(s=>
+        `<div class="seat ${s.status}" title="${s.rowLabel}${s.seatNumber} · ${s.category} · ₹${s.price}"
+              data-id="${s.showSeatId}" data-price="${s.price}"
+              onclick="toggleSeat(${s.showSeatId})">${s.seatNumber}</div>`).join('')+`</div>`).join('');
+    $('seatCard').classList.remove('hide');
+    $('holdCard').classList.add('hide');
+    updateSel();
+  }catch(e){ toast(e.message,'err'); }
+}
+function toggleSeat(id){
+  const seat = state.seats.find(s=>s.showSeatId===id);
+  if(seat.status!=='AVAILABLE') return;
+  state.selected.has(id) ? state.selected.delete(id) : state.selected.add(id);
+  document.querySelector(`.seat[data-id="${id}"]`).classList.toggle('sel', state.selected.has(id));
+  updateSel();
+}
+function updateSel(){
+  const ids=[...state.selected];
+  const total=ids.reduce((t,id)=>t+Number(state.seats.find(s=>s.showSeatId===id).price),0);
+  $('selSummary').textContent = ids.length ? `${ids.length} seat(s) · ₹${total}` : 'No seats selected';
+  $('holdBtn').disabled = ids.length===0;
+}
+async function createHold(){
+  try{ const hold = await api('/api/bookings/holds',{method:'POST',
+    body:{showId:state.showId, showSeatIds:[...state.selected]}});
+    $('holdId').textContent='#'+hold.holdId; $('holdSubtotal').textContent='₹'+hold.subtotal;
+    $('holdCard').dataset.holdId=hold.holdId; $('confirmResult').innerHTML='';
+    startTimer(hold.expiresAt); $('holdCard').classList.remove('hide');
+    $('holdCard').scrollIntoView({behavior:'smooth'}); toast('Seats held');
+  }catch(e){ toast(e.message,'err'); openSeats(state.showId, ''); }
+}
+function startTimer(expiresAt){
+  clearInterval(state.holdTimer);
+  const end=new Date(expiresAt).getTime();
+  const tick=()=>{ const ms=end-Date.now();
+    if(ms<=0){ $('holdTimer').textContent='expired'; clearInterval(state.holdTimer); return; }
+    const s=Math.floor(ms/1000); $('holdTimer').textContent=`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+  }; tick(); state.holdTimer=setInterval(tick,1000);
+}
+async function confirmBooking(){
+  const holdId=Number($('holdCard').dataset.holdId);
+  try{ const b = await api('/api/bookings/confirm',{method:'POST',
+    body:{holdId, discountCode:v('discInput')||null, paymentMethod:v('payInput')}});
+    clearInterval(state.holdTimer);
+    $('confirmResult').innerHTML = `<div class="card" style="margin-top:12px"><b>Booking #${b.id}</b> ${pill(b.status)}<br>
+      Subtotal ₹${b.subtotal} · Discount ₹${b.discountAmount} · <b>Total ₹${b.total}</b> · Payment ${pill(b.paymentStatus)}</div>`;
+    toast(b.status==='CONFIRMED'?'Booking confirmed':'Payment '+b.paymentStatus, b.status==='CONFIRMED'?'ok':'err');
+    openSeats(state.showId,''); // refresh seat map
+  }catch(e){ toast(e.message,'err'); }
+}
+
+// ---- my bookings ----
+async function loadBookings(){
+  try{ const list = await api('/api/bookings');
+    $('bookingsTable').innerHTML = list.length ? `<table><tr><th>#</th><th>Movie</th><th>Seats</th>
+      <th>Total</th><th>Status</th><th>Payment</th><th>Refund</th><th></th></tr>`+
+      list.map(b=>`<tr><td>${b.id}</td><td>${b.movieTitle}</td>
+        <td>${b.seats.map(s=>s.seatLabel).join(', ')}</td><td>₹${b.total}</td>
+        <td>${pill(b.status)}</td><td>${pill(b.paymentStatus||'-')}</td>
+        <td>${b.refundAmount!=null?'₹'+b.refundAmount:'-'}</td>
+        <td>${b.status==='CONFIRMED'?`<button class="btn bad" onclick="cancelBooking(${b.id})">Cancel</button>`:''}</td>
+      </tr>`).join('')+`</table>` : '<p class="muted">No bookings yet.</p>';
+  }catch(e){ toast(e.message,'err'); }
+}
+async function cancelBooking(id){
+  if(!confirm('Cancel booking #'+id+'?')) return;
+  try{ const b = await api(`/api/bookings/${id}/cancel`,{method:'POST'});
+    toast(`Cancelled · refund ₹${b.refundAmount}`); loadBookings();
+  }catch(e){ toast(e.message,'err'); }
+}
+async function loadNotifications(){
+  try{ const list = await api('/api/notifications');
+    $('notifList').innerHTML = list.length ? list.map(x=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)">
+      ${pill(x.type)} <span class="muted">${new Date(x.sentAt).toLocaleString()}</span><br>${x.message}</div>`).join('')
+      : '<p class="muted">No notifications yet.</p>';
+  }catch(e){ toast(e.message,'err'); }
+}
+
+// ---- admin ----
+async function adminCreate(path, body, outId, method='POST'){
+  try{ const r = await api(path,{method,body}); toast('Created'); $(outId).innerHTML=`<pre>${JSON.stringify(r,null,2)}</pre>`; }
+  catch(e){ toast(e.message,'err'); }
+}
+async function adminList(path, outId){
+  try{ const r = await api(path); $(outId).innerHTML=`<pre>${JSON.stringify(r,null,2)}</pre>`; }
+  catch(e){ toast(e.message,'err'); }
+}
+function createShow(){
+  const body={movieId:n('sh_movie'),screenId:n('sh_screen'),startTime:v('sh_start'),
+    basePrice:n('sh_price'),refundPolicyId:n('sh_rp')};
+  if(!body.startTime){ toast('Pick a start time','err'); return; }
+  adminCreate('/api/admin/shows',body,'a_show');
+}
+function createDiscount(){
+  adminCreate('/api/admin/pricing/discounts',
+    {code:v('d_code'),type:v('d_type'),value:n('d_value'),maxRedemptions:n('d_max')},'a_dc');
+}
+
+// ---- boot ----
+(function init(){
+  const saved=localStorage.getItem('mbs'); if(saved){ const d=JSON.parse(saved);
+    state.token=d.token; state.role=d.role; state.email=d.email; }
+  // default show start = next week 18:00
+  const dt=new Date(Date.now()+7*864e5); dt.setHours(18,0,0,0);
+  $('sh_start').value = dt.toISOString().slice(0,16);
+  renderAuth();
+})();
+</script>
+</body>
+</html>

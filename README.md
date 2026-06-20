@@ -85,9 +85,17 @@ On first start the app seeds (toggle with `SEED_ENABLED=false`):
 - A city/theater/screen (with a seat layout), a movie, and one weekend show
 
 ### 4. Explore
-Open **http://localhost:8080** — the root URL redirects to the **Swagger UI**
-(`/swagger-ui.html`). Click **Authorize**, paste a JWT from `/auth/login`, and try the
-endpoints. (There is no HTML home page; the service is a REST API documented via Swagger.)
+Two ways to drive the API:
+- **Web UI** — open **http://localhost:8080**. A lightweight single-page UI (vanilla
+  HTML/JS, served as a static resource) covers the whole flow: login/register, browse a
+  city's shows, pick seats on a seat map, hold (with a live countdown), confirm with a
+  discount + payment method, view/cancel bookings, see notifications, and an admin panel for
+  managing catalog/pricing/refund policies. Log in with the seeded admin to see admin tools.
+- **Swagger UI** — open **http://localhost:8080/swagger-ui.html**, click **Authorize**,
+  paste a JWT from `/auth/login`, and try endpoints directly.
+
+> Note: a UI is *out of scope* per the brief — it's included only as a convenience for
+> exploring the API. The REST API is the actual deliverable.
 
 ---
 
