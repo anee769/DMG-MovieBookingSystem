@@ -84,6 +84,5 @@ in the repo:
 
 ### Skills used during development
 
-- **`pdf`** — to read and extract the assignment brief from the provided PDF.
 - General Claude Code tooling: file editing, `Bash` for Maven/Docker/curl, and the
   built-in test/verify loop. No other domain skills were required for this build.
